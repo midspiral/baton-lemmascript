@@ -29,6 +29,11 @@ interface AuditEntry {
   message: string;
 }
 
+interface FlashBanner {
+  kind: "ok" | "warn" | "reject" | "info";
+  text: string;
+}
+
 interface SnapshotState {
   now: number;
   nextJobId: number;
@@ -61,6 +66,7 @@ export default function App() {
   const brokerRef = useRef<JobBroker>(
     new JobBroker(new InMemoryAsyncJobStore(), new InMemoryAsyncEffectSink(), clockRef.current, DEFAULT_CONFIG),
   );
+  const playbookHandlesRef = useRef<Map<string, LeaseHandle>>(new Map());
 
   const [snap, setSnap] = useState<SnapshotState>({
     now: 0,
@@ -73,9 +79,15 @@ export default function App() {
   const [frozenWorkers, setFrozenWorkers] = useState<Record<string, boolean>>({});
   const [inFlight, setInFlight] = useState<LeaseHandle[]>([]);
   const [logs, setLogs] = useState<AuditEntry[]>([]);
+  const [flash, setFlash] = useState<FlashBanner | null>(null);
   const logSeqRef = useRef(1);
 
+  // Interactive playbook state
   const [activeScenario, setActiveScenario] = useState<ScenarioDef | null>(null);
+  const [stepCursor, setStepCursor] = useState(0); // number of steps executed so far
+  const [playingScenario, setPlayingScenario] = useState(false);
+  const steppingRef = useRef(false);
+
   const [statusFilter, setStatusFilter] = useState<"all" | JobStatus>("all");
   const [autoTick, setAutoTick] = useState(false);
 
@@ -102,6 +114,7 @@ export default function App() {
   const resetRuntime = useCallback(
     async (nextConfig: BrokerConfig, clearScenario = true) => {
       setAutoTick(false);
+      setPlayingScenario(false);
       setConfig(nextConfig);
       const clock = new ManualClock();
       clockRef.current = clock;
@@ -111,73 +124,96 @@ export default function App() {
         clock,
         nextConfig,
       );
+      playbookHandlesRef.current = new Map();
       setWorkers(["worker-a", "worker-b", "worker-c"]);
       setFrozenWorkers({});
       setInFlight([]);
       setLogs([]);
+      setFlash(null);
       setStatusFilter("all");
-      if (clearScenario) setActiveScenario(null);
+      if (clearScenario) {
+        setActiveScenario(null);
+        setStepCursor(0);
+      }
       await refresh();
     },
     [refresh],
   );
 
-  const loadScenario = useCallback(
-    async (scenario: ScenarioDef) => {
-      setAutoTick(false);
-      setConfig(scenario.config);
-      const clock = new ManualClock();
-      clockRef.current = clock;
-      const broker = new JobBroker(
-        new InMemoryAsyncJobStore(),
-        new InMemoryAsyncEffectSink(),
-        clock,
-        scenario.config,
-      );
-      brokerRef.current = broker;
+  const runPlaybookStep = useCallback(
+    async (scenario: ScenarioDef, idx: number) => {
+      if (steppingRef.current || idx >= scenario.steps.length) return;
+      steppingRef.current = true;
+      try {
+        const step = scenario.steps[idx];
+        await step.run({
+          broker: brokerRef.current,
+          clock: clockRef.current,
+          handles: playbookHandlesRef.current,
+          addHandle(tag, h) {
+            playbookHandlesRef.current.set(tag, h);
+            setInFlight((prev) => [...prev, h]);
+          },
+          removeHandle(h) {
+            setInFlight((prev) => prev.filter((item) => handleId(item) !== handleId(h)));
+          },
+          setFrozen(w, f) {
+            setFrozenWorkers((prev) => ({ ...prev, [w]: f }));
+          },
+          log(kind, fn, message) {
+            pushLog(kind, fn, message);
+          },
+          flash(b) {
+            setFlash(b);
+          },
+        });
+        setStepCursor(idx + 1);
+        await refresh();
+        if (idx + 1 >= scenario.steps.length) {
+          setPlayingScenario(false);
+        }
+      } finally {
+        steppingRef.current = false;
+      }
+    },
+    [pushLog, refresh],
+  );
 
-      const collectedHandles: LeaseHandle[] = [];
-      const frozenMap: Record<string, boolean> = {};
-      const collectedLogs: AuditEntry[] = [];
-
-      await scenario.setup({
-        broker,
-        clock,
-        addHandle(h) {
-          collectedHandles.push(h);
-        },
-        setFrozen(w, f) {
-          frozenMap[w] = f;
-        },
-        log(kind, fn, message) {
-          collectedLogs.unshift({
-            id: logSeqRef.current++,
-            time: clock.now(),
-            kind,
-            fn,
-            message,
-          });
-        },
-      });
-
-      setWorkers(["worker-a", "worker-b", "worker-c"]);
-      setFrozenWorkers(frozenMap);
-      setInFlight(collectedHandles);
-      setLogs(collectedLogs);
-      setStatusFilter("all");
+  const selectScenario = useCallback(
+    async (scenario: ScenarioDef, autoStart = false) => {
+      await resetRuntime(scenario.config, false);
       setActiveScenario(scenario);
-      await refresh();
+      setStepCursor(0);
+      // Run step 1 immediately so the user sees the scenario kick off,
+      // then either auto-play or let them step through one beat at a time.
+      await runPlaybookStep(scenario, 0);
+      if (autoStart) {
+        setPlayingScenario(true);
+      }
     },
-    [refresh],
+    [resetRuntime, runPlaybookStep],
   );
 
-  // Boot directly into Zombie Fencing Attack so first-time visitors immediately see Baton in action.
+  // Auto-advance timer when Play is active
+  useEffect(() => {
+    if (!playingScenario || !activeScenario) return;
+    if (stepCursor >= activeScenario.steps.length) {
+      setPlayingScenario(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void runPlaybookStep(activeScenario, stepCursor);
+    }, 1350);
+    return () => window.clearTimeout(timer);
+  }, [playingScenario, activeScenario, stepCursor, runPlaybookStep]);
+
+  // Boot with Zombie Fencing Attack ready on step 1 so the stage is immediately clear.
   const bootedRef = useRef(false);
   useEffect(() => {
     if (bootedRef.current) return;
     bootedRef.current = true;
-    void loadScenario(SCENARIOS[0]);
-  }, [loadScenario]);
+    void selectScenario(SCENARIOS[0], false);
+  }, [selectScenario]);
 
   const handleTick = useCallback(
     async (delta: number) => {
@@ -200,6 +236,7 @@ export default function App() {
     if (e) e.preventDefault();
     const trimmed = keyInput.trim();
     if (!trimmed) return;
+    setPlayingScenario(false);
     const { job, deduplicated } = await brokerRef.current.enqueue(trimmed, priorityInput);
     if (deduplicated) {
       pushLog(
@@ -207,9 +244,9 @@ export default function App() {
         "findByKey (dedup)",
         `Duplicate key "${trimmed}" → returned existing job #${job.id} (${job.status}) without double-enqueue`,
       );
+      setFlash({ kind: "warn", text: `Idempotent dedup! "${trimmed}" already exists as job #${job.id}.` });
     } else {
       pushLog("ok", "enqueue", `Enqueued "${job.key}" (id #${job.id}, P${job.priority}, maxAttempts=${job.maxAttempts})`);
-      // Advance trailing number for ergonomic rapid enqueueing
       const match = /^(.*?)(\d+)$/.exec(trimmed);
       if (match) {
         setKeyInput(`${match[1]}${Number(match[2]) + 1}`);
@@ -219,6 +256,7 @@ export default function App() {
   };
 
   const handleClaim = async (worker: string) => {
+    setPlayingScenario(false);
     const handle = await brokerRef.current.claim(worker);
     if (!handle) {
       pushLog("info", "pickNextReady → -1", `${worker} found no eligible ready jobs at t=${clockRef.current.now()}`);
@@ -236,6 +274,7 @@ export default function App() {
   };
 
   const handleHeartbeat = async (handle: LeaseHandle) => {
+    setPlayingScenario(false);
     const ok = await brokerRef.current.heartbeat(handle);
     if (ok) {
       const s = await brokerRef.current.getSnapshot();
@@ -251,12 +290,14 @@ export default function App() {
         "canAcceptToken → REJECTED",
         `FENCED heartbeat from ${handle.worker} (stale/expired baton #${handle.token} for job #${handle.jobId})`,
       );
+      setFlash({ kind: "reject", text: `Heartbeat from ${handle.worker} rejected — baton #${handle.token} is stale.` });
       setInFlight((prev) => prev.filter((h) => handleId(h) !== handleId(handle)));
     }
     await refresh();
   };
 
   const handleComplete = async (handle: LeaseHandle) => {
+    setPlayingScenario(false);
     const ok = await brokerRef.current.complete(handle);
     if (ok) {
       pushLog(
@@ -264,18 +305,24 @@ export default function App() {
         "canAcceptToken → completeJob",
         `${handle.worker} committed effect for job #${handle.jobId} with baton #${handle.token}`,
       );
+      setFlash({ kind: "ok", text: `${handle.worker} committed job #${handle.jobId} with valid baton #${handle.token}.` });
     } else {
       pushLog(
         "reject",
         "canAcceptToken → FENCED",
         `BLOCKED zombie complete from ${handle.worker} using stale baton #${handle.token} on job #${handle.jobId} — zero duplicate side effects`,
       );
+      setFlash({
+        kind: "reject",
+        text: `FENCED OUT! ${handle.worker}'s stale baton #${handle.token} was rejected by canAcceptToken.`,
+      });
     }
     setInFlight((prev) => prev.filter((h) => handleId(h) !== handleId(handle)));
     await refresh();
   };
 
   const handleFail = async (handle: LeaseHandle) => {
+    setPlayingScenario(false);
     const ok = await brokerRef.current.failWork(handle);
     if (ok) {
       const s = await brokerRef.current.getSnapshot();
@@ -305,6 +352,7 @@ export default function App() {
   };
 
   const handleCancel = async (job: Job) => {
+    setPlayingScenario(false);
     const ok = await brokerRef.current.cancel(job.id);
     if (ok) {
       pushLog(
@@ -317,6 +365,7 @@ export default function App() {
   };
 
   const handleReclaim = async () => {
+    setPlayingScenario(false);
     const expiredBefore = snap.jobs.filter((j) => j.status === "leased" && j.leaseUntil <= snap.now).length;
     await brokerRef.current.reclaim();
     if (expiredBefore > 0) {
@@ -328,6 +377,7 @@ export default function App() {
   };
 
   const handleCrashWorker = (worker: string) => {
+    setPlayingScenario(false);
     const dropped = inFlight.filter((h) => h.worker === worker).length;
     setInFlight((prev) => prev.filter((h) => h.worker !== worker));
     setFrozenWorkers((prev) => ({ ...prev, [worker]: false }));
@@ -393,6 +443,13 @@ export default function App() {
     return m;
   }, [snap.jobs]);
 
+  const nextStep = activeScenario && stepCursor < activeScenario.steps.length
+    ? activeScenario.steps[stepCursor]
+    : null;
+  const lastStep = activeScenario && stepCursor > 0
+    ? activeScenario.steps[stepCursor - 1]
+    : null;
+
   return (
     <div className="app-shell">
       {/* ── Top Bar ── */}
@@ -435,7 +492,7 @@ export default function App() {
             className={`btn ${autoTick ? "btn-primary" : ""}`}
             onClick={() => setAutoTick((v) => !v)}
           >
-            {autoTick ? "Pause" : "Auto-tick"}
+            {autoTick ? "Pause Clock" : "Auto-tick"}
           </button>
           <button
             className={`btn ${stats.expiredCount > 0 ? "btn-baton btn-pulse" : ""}`}
@@ -485,15 +542,15 @@ export default function App() {
         </div>
       </section>
 
-      {/* ── Guided Scenarios ── */}
-      <section className="scenarios-section" aria-label="Interactive Scenarios">
+      {/* ── Interactive Playbook Walkthroughs ── */}
+      <section className="scenarios-section" aria-label="Interactive Playbooks">
         <div className="scenarios-row">
           <span className="scenarios-label">Playbooks</span>
           {SCENARIOS.map((sc) => (
             <button
               key={sc.id}
               className={`scenario-btn ${activeScenario?.id === sc.id ? "active" : ""}`}
-              onClick={() => void loadScenario(sc)}
+              onClick={() => void selectScenario(sc, true)}
             >
               <span>{sc.title}</span>
               <span className="sc-tag">{sc.badge}</span>
@@ -503,14 +560,86 @@ export default function App() {
 
         {activeScenario && (
           <div className="scenario-callout">
-            <div>
-              <strong>{activeScenario.title}:</strong> {activeScenario.callout}
+            <div className="playbook-top">
+              <div className="playbook-meta">
+                <strong>{activeScenario.title}</strong>
+                <span className="playbook-step-badge">
+                  Step {stepCursor} / {activeScenario.steps.length}
+                </span>
+                <span className="panel-sub">{activeScenario.summary}</span>
+              </div>
+
+              <div className="playbook-controls">
+                {nextStep ? (
+                  <>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => {
+                        setPlayingScenario(false);
+                        void runPlaybookStep(activeScenario, stepCursor);
+                      }}
+                    >
+                      Next Step →
+                    </button>
+                    <button
+                      className={`btn ${playingScenario ? "btn-baton" : ""}`}
+                      onClick={() => setPlayingScenario((p) => !p)}
+                    >
+                      {playingScenario ? "Pause" : "Auto-Play"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => void selectScenario(activeScenario, true)}
+                  >
+                    Replay Playbook
+                  </button>
+                )}
+                <button
+                  className="btn"
+                  onClick={() => void selectScenario(activeScenario, false)}
+                >
+                  Restart
+                </button>
+              </div>
             </div>
-            <button
-              className="btn btn-sm"
-              onClick={() => void loadScenario(activeScenario)}
-            >
-              Replay
+
+            <div className="playbook-track">
+              {activeScenario.steps.map((st, idx) => {
+                const state = idx < stepCursor ? "done" : idx === stepCursor ? "next" : "todo";
+                return (
+                  <span key={idx} className={`step-pill ${state}`}>
+                    <span className="step-num">{idx < stepCursor ? "✓" : idx + 1}</span>
+                    <span>{st.title}</span>
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="playbook-narration">
+              {nextStep ? (
+                <>
+                  <strong>Up next ({stepCursor + 1}/{activeScenario.steps.length}):</strong>{" "}
+                  <span>{nextStep.detail}</span>
+                  <code>{nextStep.fn}</code>
+                </>
+              ) : lastStep ? (
+                <>
+                  <strong>Playbook complete:</strong>{" "}
+                  <span>{lastStep.detail}</span>
+                  <span>(Keep experimenting manually below, or pick another playbook.)</span>
+                </>
+              ) : null}
+            </div>
+          </div>
+        )}
+
+        {flash && (
+          <div className={`flash-banner ${flash.kind}`} role="status">
+            <span>{flash.text}</span>
+            <button className="btn btn-sm" onClick={() => setFlash(null)}>
+              Dismiss
             </button>
           </div>
         )}
@@ -590,6 +719,10 @@ export default function App() {
                             "findByKey (dedup)",
                             `Duplicate key "${existingKey}" → returned existing job #${job.id} (${job.status})`,
                           );
+                          setFlash({
+                            kind: "warn",
+                            text: `Idempotent dedup! "${existingKey}" returned existing job #${job.id}.`,
+                          });
                           await refresh();
                         });
                       }}
@@ -644,7 +777,7 @@ export default function App() {
                 </div>
               </div>
               <p className="hint-text">
-                Every action runs the exact async <code>JobBroker</code> and Dafny-verified{" "}
+                Every step runs the exact async <code>JobBroker</code> and Dafny-verified{" "}
                 <code>src/queue.ts</code> functions tested by Quint MBT.
               </p>
             </div>
@@ -708,7 +841,7 @@ export default function App() {
             <div className="panel-body">
               {filteredJobs.length === 0 ? (
                 <div className="empty-state">
-                  No jobs match this filter. Enqueue a job on the left or pick a playbook above.
+                  No jobs match this filter. Enqueue a job on the left or run a playbook above.
                 </div>
               ) : (
                 <div className="job-list">
@@ -828,6 +961,7 @@ export default function App() {
                           <button
                             className={`btn btn-sm ${isFrozen ? "btn-baton" : ""}`}
                             onClick={() => {
+                              setPlayingScenario(false);
                               const nextFrozen = !isFrozen;
                               setFrozenWorkers((prev) => ({ ...prev, [w]: nextFrozen }));
                               pushLog(

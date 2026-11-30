@@ -371,20 +371,137 @@ select {
 
 .scenario-callout {
   margin-top: 10px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: var(--radius);
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
-  color: #78350f;
-  font-size: 13px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--baton-border);
+  box-shadow: var(--shadow-sm);
 }
 
-.scenario-callout strong {
+.playbook-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.playbook-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.playbook-step-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--baton-bg);
   color: #92400e;
+  border: 1px solid var(--baton-border);
+}
+
+.playbook-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playbook-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.step-pill.done {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+
+.step-pill.next {
+  background: var(--baton-bg);
+  border-color: var(--baton-border);
+  color: #92400e;
+  font-weight: 650;
+}
+
+.step-pill .step-num {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.playbook-narration {
+  margin-top: 9px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.playbook-narration code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.flash-banner {
+  margin-top: 10px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.flash-banner.reject {
+  background: var(--reject-bg);
+  border: 1px solid var(--reject-border);
+  color: var(--reject);
+}
+
+.flash-banner.ok {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+}
+
+.flash-banner.warn {
+  background: var(--baton-bg);
+  border: 1px solid var(--baton-border);
+  color: #92400e;
+}
+
+.flash-banner.info {
+  background: var(--leased-bg);
+  border: 1px solid var(--leased-border);
+  color: var(--leased);
 }
 
 /* ── Main 3-Column Stage ── */
