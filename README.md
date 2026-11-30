@@ -1,6 +1,15 @@
-# LeaseQ — Verified Lease-Based Job Queue with Fencing Tokens
+# Baton — Verified Lease-Based Job Queue with Fencing Tokens
 
-A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-quint`** + **Quint**.
+A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-quint`** + **Quint**, complete with an interactive web showcase driving the verified async `JobBroker`.
+
+## Try the Interactive Web App
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite to enqueue jobs, spawn workers, freeze workers into real split-brain zombies, step or auto-run the clock, reclaim expired leases, and fire stale fencing tokens at the broker to watch `canAcceptToken` reject them in real time.
 
 ## Division of Labor
 
@@ -11,7 +20,7 @@ A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-qui
    - Fencing-token & lease-deadline admission (`canAcceptToken`), transitions (`issueLease`, `renewLease`, `completeJob`, `expireOrFailJob`, `cancelJob`), and expired-lease reclamation (`reclaimExpired`).
 2. **Generated Quint Contract Seam ([src/queue.contracts.qnt](src/queue.contracts.qnt) via `lemmascript-quint`):**
    - Zero duplicated queue logic in Quint: exports types, structural `foldl` helpers (`count*`, `reclaimExpired`), `*_requires` / `*_ensures`, and bounded nondeterministic oracles (`pickNextReady_valid`, `findByKey_valid`, `canAcceptToken_valid`).
-3. **Multi-Actor Temporal Protocol ([specs/leaseq.qnt](specs/leaseq.qnt) → Quint):**
+3. **Multi-Actor Temporal Protocol ([specs/baton.qnt](specs/baton.qnt) → Quint):**
    - Models concurrent workers, independent wall-clock `tick` vs. `reclaim`, silent worker crashes, zombie workers attempting late commits with stale fencing tokens, heartbeats, retry backoff, cancellation races, and max-attempts dead-lettering.
    - Verifies `AtMostOnceCommitInv`, `FencingMonotonicInv`, `UniqueKeyInv`, `ContractsAndConservationInv`, and `AttemptsAndLifecycleInv`, plus 4 non-vacuity witnesses and 3 `quint test` scenarios.
 4. **Async Production Runtime ([src/broker.ts](src/broker.ts), [src/store.ts](src/store.ts)) + Async MBT ([test/mbt.ts](test/mbt.ts)):**
@@ -20,6 +29,8 @@ A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-qui
 ## Commands
 
 ```sh
+npm run dev           # Interactive Baton web app (Vite)
+npm run build         # Typecheck + production bundle
 npm run verify:core   # Dafny verification of src/queue.ts (40 VCs)
 npm run quint:check   # lemmascript-quint check + quint test + 1,000-trace simulation + witnesses
 npm test              # Async runtime & 200-job scaling unit tests

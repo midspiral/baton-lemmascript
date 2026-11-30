@@ -1,7 +1,7 @@
 /**
- * Async Model-Based Testing (`lemmascript-quint/connect`) for LeaseQ.
+ * Async Model-Based Testing (`lemmascript-quint/connect`) for Baton.
  *
- * Replays Quint `--mbt` ITF traces from `specs/leaseq.qnt` step-by-step against
+ * Replays Quint `--mbt` ITF traces from `specs/baton.qnt` step-by-step against
  * the REAL async `JobBroker` + `InMemoryAsyncJobStore` + `InMemoryAsyncEffectSink`
  * + LemmaScript-verified `src/queue.ts`, asserting exact canonical state equality
  * after every async transition.
@@ -23,7 +23,7 @@ async function loadConnect() {
 const { runQuintMBT } = await loadConnect();
 
 function getVar(s: Record<string, unknown>, name: string): unknown {
-  return s[name] ?? s[`leaseq::${name}`];
+  return s[name] ?? s[`baton::${name}`];
 }
 
 function handleKey(h: LeaseHandle): string {
@@ -112,8 +112,8 @@ function createAsyncBrokerDriver() {
 }
 
 const report = await runQuintMBT({
-  spec: "specs/leaseq.qnt",
-  main: "leaseq",
+  spec: "specs/baton.qnt",
+  main: "baton",
   nTraces: 60,
   maxSteps: 30,
   seed: "0x42",

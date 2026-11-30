@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
 
 execFileSync(process.execPath, ["scripts/verify.mjs", "quint"], { stdio: "inherit" });
-execFileSync("quint", ["typecheck", "specs/leaseq.qnt"], { stdio: "inherit" });
+execFileSync("quint", ["typecheck", "specs/baton.qnt"], { stdio: "inherit" });
 execFileSync(
   "quint",
   [
     "test",
-    "specs/leaseq.qnt",
-    "--main=leaseq",
+    "specs/baton.qnt",
+    "--main=baton",
     "--backend=typescript",
     "--max-samples=20",
   ],
@@ -17,8 +17,8 @@ execFileSync(
   "quint",
   [
     "run",
-    "specs/leaseq.qnt",
-    "--main=leaseq",
+    "specs/baton.qnt",
+    "--main=baton",
     "--backend=typescript",
     "--invariant=SafetyInv",
     "--witnesses",

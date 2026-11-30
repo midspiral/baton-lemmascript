@@ -1,5 +1,5 @@
 /**
- * Async LeaseQ Broker — thin production runtime over the LemmaScript-verified
+ * Async Baton Broker — thin production runtime over the LemmaScript-verified
  * unbounded core (`src/queue.ts`) and injectable async storage/clock/sink seams.
  */
 

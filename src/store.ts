@@ -1,5 +1,5 @@
 /**
- * Injectable async storage, clock, and fenced effect-sink interfaces for LeaseQ.
+ * Injectable async storage, clock, and fenced effect-sink interfaces for Baton.
  *
  * Separating effects behind these async boundaries lets the exact same
  * `JobBroker` production code run over real databases/clocks AND be driven

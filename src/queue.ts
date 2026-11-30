@@ -1,7 +1,7 @@
 //@ backend dafny
 
 // ═══════════════════════════════════════════════════════════════
-// LeaseQ — Verified Unbounded Lease-Based Job Queue Core
+// Baton — Verified Unbounded Lease-Based Job Queue Core
 //
 // Proved in LemmaScript (Dafny) for ALL queue lengths N >= 0,
 // exported to Quint via `lemmascript-quint`:

@@ -1,4 +1,4 @@
-name: Verify LeaseQ
+name: Verify Baton
 
 on:
   push:

@@ -1,3 +1,4 @@
 node_modules/
-artifacts/
-*.tsbuildinfo
+dist/
+.lemmascript/
+.tooling/

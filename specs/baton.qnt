@@ -1,4 +1,4 @@
-// LeaseQ — Multi-Actor Lease-Based Job Queue Protocol with Fencing Tokens
+// Baton — Multi-Actor Lease-Based Job Queue Protocol with Fencing Tokens
 //
 // Imports types, pure folds, *_requires, *_ensures, and bounded *_valid oracles
 // generated from `src/queue.ts` by `lemmascript-quint`.
@@ -11,7 +11,7 @@
 //   - Heartbeat lease renewals, explicit worker failures with retry backoff,
 //     silent worker crashes, and max-attempts dead-lettering.
 
-module leaseq {
+module baton {
   import queue_contracts.* from "../src/queue.contracts"
 
   pure val WORKERS = Set("w1", "w2")
@@ -506,7 +506,7 @@ module leaseq {
   val cancelRaceWitness = cancelRaceRejects >= 1
   val heartbeatExtensionWitness = heartbeatExtensions >= 1 and countDone(jobs) >= 1
 
-  // ── Executable Protocol Scenarios (quint test --main=leaseq) ──
+  // ── Executable Protocol Scenarios (quint test --main=baton) ──
 
   run zombieFencingRejectedTest = {
     init
