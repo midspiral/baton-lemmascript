@@ -1,0 +1,47 @@
+name: Verify LeaseQ
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dafny-lang/setup-dafny-action@v1
+        with:
+          dafny-version: '4.11.0'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v6
+        with:
+          repository: midspiral/LemmaScript
+          ref: quint
+          path: .tooling/LemmaScript
+      - run: npm ci && npm run build
+        working-directory: .tooling/LemmaScript
+      - uses: actions/checkout@v6
+        with:
+          repository: midspiral/lemmascript-quint
+          ref: main
+          token: ${{ secrets.LEMMASCRIPT_QUINT_TOKEN }}
+          path: .tooling/lemmascript-quint
+      - run: npm ci && npm run build
+        working-directory: .tooling/lemmascript-quint
+      - run: npm install --global @informalsystems/quint@0.32.0
+      - run: npm run verify:all
+        env:
+          LEMMASCRIPT_ROOT: ${{ github.workspace }}/.tooling/LemmaScript
+          LEMMASCRIPT_QUINT_ROOT: ${{ github.workspace }}/.tooling/lemmascript-quint
+      - name: Check generated files are current
+        run: git diff --exit-code -- src/queue.dfy.gen src/queue.dfy src/queue.contracts.qnt

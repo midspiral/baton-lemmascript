@@ -1,0 +1,21 @@
+{
+  "name": "leaseq-lemmascript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "verify:core": "node scripts/verify.mjs dafny",
+    "quint:gen": "node scripts/verify.mjs quint",
+    "quint:check": "node scripts/quint-check.mjs",
+    "test": "tsx --test test/*.test.ts",
+    "test:mbt": "tsx test/mbt.ts",
+    "test:mutate": "node scripts/mutate.mjs",
+    "verify:all": "npm run typecheck && npm run verify:core && npm run quint:check && npm test && npm run test:mbt && npm run test:mutate"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "tsx": "^4.22.4",
+    "typescript": "^5.7.0"
+  }
+}

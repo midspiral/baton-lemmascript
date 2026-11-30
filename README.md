@@ -1,0 +1,29 @@
+# LeaseQ — Verified Lease-Based Job Queue with Fencing Tokens
+
+A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-quint`** + **Quint**.
+
+## Division of Labor
+
+1. **Unbounded Pure Core ([src/queue.ts](src/queue.ts) → LemmaScript / Dafny, 40 VCs, 0 errors):**
+   - Exact 5-state job conservation (`ready + leased + done + dead + cancelled === jobs.length`) for all queue lengths $N \ge 0$.
+   - Sound, priority/FIFO-optimal, complete job selection (`pickNextReady`).
+   - Sound, leftmost, complete idempotency-key deduplication (`findByKey`).
+   - Fencing-token & lease-deadline admission (`canAcceptToken`), transitions (`issueLease`, `renewLease`, `completeJob`, `expireOrFailJob`, `cancelJob`), and expired-lease reclamation (`reclaimExpired`).
+2. **Generated Quint Contract Seam ([src/queue.contracts.qnt](src/queue.contracts.qnt) via `lemmascript-quint`):**
+   - Zero duplicated queue logic in Quint: exports types, structural `foldl` helpers (`count*`, `reclaimExpired`), `*_requires` / `*_ensures`, and bounded nondeterministic oracles (`pickNextReady_valid`, `findByKey_valid`, `canAcceptToken_valid`).
+3. **Multi-Actor Temporal Protocol ([specs/leaseq.qnt](specs/leaseq.qnt) → Quint):**
+   - Models concurrent workers, independent wall-clock `tick` vs. `reclaim`, silent worker crashes, zombie workers attempting late commits with stale fencing tokens, heartbeats, retry backoff, cancellation races, and max-attempts dead-lettering.
+   - Verifies `AtMostOnceCommitInv`, `FencingMonotonicInv`, `UniqueKeyInv`, `ContractsAndConservationInv`, and `AttemptsAndLifecycleInv`, plus 4 non-vacuity witnesses and 3 `quint test` scenarios.
+4. **Async Production Runtime ([src/broker.ts](src/broker.ts), [src/store.ts](src/store.ts)) + Async MBT ([test/mbt.ts](test/mbt.ts)):**
+   - Injectable `Clock`, `AsyncJobStore`, and `AsyncEffectSink` interfaces driven step-by-step by `lemmascript-quint/connect` (`60 traces / 1,860 async steps`, 0 diffs, 100% action coverage).
+
+## Commands
+
+```sh
+npm run verify:core   # Dafny verification of src/queue.ts (40 VCs)
+npm run quint:check   # lemmascript-quint check + quint test + 1,000-trace simulation + witnesses
+npm test              # Async runtime & 200-job scaling unit tests
+npm run test:mbt      # 60 traces / 1,860 async steps via lemmascript-quint/connect
+npm run test:mutate   # Clause-by-clause contract mutation suite via lemmascript-quint
+npm run verify:all    # Everything end-to-end
+```
