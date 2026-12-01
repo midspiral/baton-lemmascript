@@ -105,12 +105,12 @@ module queue_contracts {
   pure def pickBestFrom_ensures(jobs: List[Job], now: int, idx: int, best: int, res: int): bool =
     (((res == (-1)) or ((0 <= res) and (res < jobs.length())))) and
     (((res >= 0) implies isEligible(jobs[res], now))) and
-    (((res >= 0) implies 0.to((jobs.length() - 1)).forall(i => (((isEligible(jobs[i], now))) implies (((i == res) or outranksAt(jobs[res], res, jobs[i], i))))))) and
-    (((res == (-1)) implies 0.to((jobs.length() - 1)).forall(i => not(isEligible(jobs[i], now)))))
+    (((res >= 0) implies jobs.indices().forall(i => (((isEligible(jobs[i], now))) implies (((i == res) or outranksAt(jobs[res], res, jobs[i], i))))))) and
+    (((res == (-1)) implies jobs.indices().forall(i => not(isEligible(jobs[i], now)))))
 
   // Nondeterministic oracle: ALL return values permitted by pickBestFrom's LemmaScript contract
   pure def pickBestFrom_valid(jobs: List[Job], now: int, idx: int, best: int): Set[int] =
-    Set((-1)).union(0.to((jobs.length() - 1))).filter(_r => pickBestFrom_ensures(jobs, now, idx, best, _r))
+    Set((-1)).union(jobs.indices()).filter(_r => pickBestFrom_ensures(jobs, now, idx, best, _r))
 
   // Contract-backed selector (unique when pickBestFrom's contract is uniquely determining)
   pure def pickBestFrom(jobs: List[Job], now: int, idx: int, best: int): int =
@@ -119,12 +119,12 @@ module queue_contracts {
   pure def pickNextReady_ensures(jobs: List[Job], now: int, res: int): bool =
     (((res == (-1)) or ((0 <= res) and (res < jobs.length())))) and
     (((res >= 0) implies isEligible(jobs[res], now))) and
-    (((res >= 0) implies 0.to((jobs.length() - 1)).forall(i => (((isEligible(jobs[i], now))) implies (((i == res) or outranksAt(jobs[res], res, jobs[i], i))))))) and
-    (((res == (-1)) implies 0.to((jobs.length() - 1)).forall(i => not(isEligible(jobs[i], now)))))
+    (((res >= 0) implies jobs.indices().forall(i => (((isEligible(jobs[i], now))) implies (((i == res) or outranksAt(jobs[res], res, jobs[i], i))))))) and
+    (((res == (-1)) implies jobs.indices().forall(i => not(isEligible(jobs[i], now)))))
 
   // Nondeterministic oracle: ALL return values permitted by pickNextReady's LemmaScript contract
   pure def pickNextReady_valid(jobs: List[Job], now: int): Set[int] =
-    Set((-1)).union(0.to((jobs.length() - 1))).filter(_r => pickNextReady_ensures(jobs, now, _r))
+    Set((-1)).union(jobs.indices()).filter(_r => pickNextReady_ensures(jobs, now, _r))
 
   // Contract-backed selector (unique when pickNextReady's contract is uniquely determining)
   pure def pickNextReady(jobs: List[Job], now: int): int =
@@ -151,11 +151,11 @@ module queue_contracts {
     (((res == (-1)) or ((0 <= res) and (res < jobs.length())))) and
     (((res >= 0) implies (jobs[res].key == key))) and
     (((res >= 0) implies 0.to((res - 1)).forall(i => (jobs[i].key != key)))) and
-    (((res == (-1)) implies 0.to((jobs.length() - 1)).forall(i => (jobs[i].key != key))))
+    (((res == (-1)) implies jobs.indices().forall(i => (jobs[i].key != key))))
 
   // Nondeterministic oracle: ALL return values permitted by findByKey's LemmaScript contract
   pure def findByKey_valid(jobs: List[Job], key: str): Set[int] =
-    Set((-1)).union(0.to((jobs.length() - 1))).filter(_r => findByKey_ensures(jobs, key, _r))
+    Set((-1)).union(jobs.indices()).filter(_r => findByKey_ensures(jobs, key, _r))
 
   // Contract-backed selector (unique when findByKey's contract is uniquely determining)
   pure def findByKey(jobs: List[Job], key: str): int =
@@ -224,7 +224,7 @@ module queue_contracts {
 
   pure def reclaimExpired_ensures(jobs: List[Job], now: int, backoff: int, res: List[Job]): bool =
     ((res.length() == jobs.length())) and
-    (0.to((jobs.length() - 1)).forall(i => (if (((jobs[i].status == "leased") and (now >= jobs[i].leaseUntil))) (res[i] == expireOrFailJob(jobs[i], now, backoff)) else (res[i] == jobs[i])))) and
-    (0.to((res.length() - 1)).forall(i => not(((res[i].status == "leased") and (now >= res[i].leaseUntil)))))
+    (jobs.indices().forall(i => (if (((jobs[i].status == "leased") and (now >= jobs[i].leaseUntil))) (res[i] == expireOrFailJob(jobs[i], now, backoff)) else (res[i] == jobs[i])))) and
+    (res.indices().forall(i => not(((res[i].status == "leased") and (now >= res[i].leaseUntil)))))
 
 }
