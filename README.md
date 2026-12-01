@@ -1,6 +1,8 @@
 # Baton — Verified Lease-Based Job Queue with Fencing Tokens
 
-A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-quint`** + **Quint**, complete with an interactive web showcase driving the verified async `JobBroker`.
+A greenfield case study built from day 1 on [LemmaScript](https://github.com/midspiral/LemmaScript) + [`lemmascript-quint`](https://github.com/midspiral/lemmascript-quint) + [Quint](https://quint-lang.org/), complete with an interactive web showcase driving the verified async `JobBroker`.
+
+Try the interactive demo: [midspiral.github.io/baton-lemmascript](https://midspiral.github.io/baton-lemmascript/).
 
 Read [DESIGN.md](DESIGN.md) for the four-layer verification architecture, symmetric bug matrix, contract-mutation findings (including sub-conjunct mutation on `canAcceptToken`), and explicit trust boundary.
 
