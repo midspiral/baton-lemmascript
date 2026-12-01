@@ -14,10 +14,12 @@ import { JobBroker, type LeaseHandle } from "../src/broker.js";
 import { InMemoryAsyncEffectSink, InMemoryAsyncJobStore, ManualClock } from "../src/store.js";
 
 async function loadConnect() {
-  const root = process.env.LEMMASCRIPT_QUINT_ROOT || "../lemmascript-quint";
-  const local = resolve(root, "dist/connect.js");
-  const modPath = existsSync(local) ? pathToFileURL(local).href : "lemmascript-quint/connect";
-  return await import(modPath);
+  for (const dir of [process.env.LEMMASCRIPT_QUINT_ROOT, ".tooling/lemmascript-quint", "../lemmascript-quint"].filter(Boolean) as string[]) {
+    const local = resolve(dir, "dist/connect.js");
+    if (existsSync(local)) return await import(pathToFileURL(local).href);
+  }
+  const pkg = "lemmascript-quint/connect";
+  return await import(pkg);
 }
 
 const { runQuintMBT } = await loadConnect();
