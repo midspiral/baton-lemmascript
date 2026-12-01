@@ -2,6 +2,8 @@
 
 A greenfield case study built from day 1 on **LemmaScript** + **`lemmascript-quint`** + **Quint**, complete with an interactive web showcase driving the verified async `JobBroker`.
 
+Read [DESIGN.md](DESIGN.md) for the four-layer verification architecture, symmetric bug matrix, contract-mutation findings (including sub-conjunct mutation on `canAcceptToken`), and explicit trust boundary.
+
 ## Try the Interactive Web App
 
 ```sh
