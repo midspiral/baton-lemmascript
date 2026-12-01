@@ -34,7 +34,6 @@ jobs:
         with:
           repository: midspiral/lemmascript-quint
           ref: main
-          token: ${{ secrets.LEMMASCRIPT_QUINT_TOKEN }}
           path: .tooling/lemmascript-quint
       - run: npm ci && npm run build
         working-directory: .tooling/lemmascript-quint
