@@ -27,7 +27,7 @@ Open the local URL printed by Vite to enqueue jobs, spawn workers, freeze worker
 3. **Multi-Actor Temporal Protocol ([specs/baton.qnt](specs/baton.qnt) → Quint):**
    - Models concurrent workers, independent wall-clock `tick` vs. `reclaim`, silent worker crashes, zombie workers attempting late commits with stale fencing tokens, heartbeats, retry backoff, cancellation races, and max-attempts dead-lettering.
    - Verifies `AtMostOnceCommitInv`, `FencingMonotonicInv`, `UniqueKeyInv`, `ContractsAndConservationInv`, and `AttemptsAndLifecycleInv`, plus 4 non-vacuity witnesses and 3 `quint test` scenarios.
-4. **Async Production Runtime ([src/broker.ts](src/broker.ts), [src/store.ts](src/store.ts)) + Async MBT ([test/mbt.ts](test/mbt.ts)):**
+4. **Async Production Runtime ([src/broker.ts](src/broker.ts), [src/store.ts](src/store.ts)) + Async Model-Based Testing (MBT) ([test/mbt.ts](test/mbt.ts)):**
    - Injectable `Clock`, `AsyncJobStore`, and `AsyncEffectSink` interfaces driven step-by-step by `lemmascript-quint/connect` (`60 traces / 1,860 async steps`, 0 diffs, 100% action coverage).
 
 ## Commands
