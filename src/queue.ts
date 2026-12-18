@@ -36,6 +36,7 @@ export interface Job {
 
 export function countReady(jobs: Job[]): number {
   //@ verify
+  //@ contract Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).
   //@ decreases jobs.length
   //@ ensures 0 <= \result && \result <= jobs.length
   if (jobs.length === 0) return 0;
@@ -44,6 +45,7 @@ export function countReady(jobs: Job[]): number {
 
 export function countLeased(jobs: Job[]): number {
   //@ verify
+  //@ contract Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).
   //@ decreases jobs.length
   //@ ensures 0 <= \result && \result <= jobs.length
   if (jobs.length === 0) return 0;
@@ -52,6 +54,7 @@ export function countLeased(jobs: Job[]): number {
 
 export function countDone(jobs: Job[]): number {
   //@ verify
+  //@ contract Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).
   //@ decreases jobs.length
   //@ ensures 0 <= \result && \result <= jobs.length
   if (jobs.length === 0) return 0;
@@ -60,6 +63,7 @@ export function countDone(jobs: Job[]): number {
 
 export function countDead(jobs: Job[]): number {
   //@ verify
+  //@ contract Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).
   //@ decreases jobs.length
   //@ ensures 0 <= \result && \result <= jobs.length
   if (jobs.length === 0) return 0;
@@ -68,6 +72,7 @@ export function countDead(jobs: Job[]): number {
 
 export function countCancelled(jobs: Job[]): number {
   //@ verify
+  //@ contract Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).
   //@ decreases jobs.length
   //@ ensures 0 <= \result && \result <= jobs.length
   if (jobs.length === 0) return 0;
@@ -76,6 +81,7 @@ export function countCancelled(jobs: Job[]): number {
 
 export function jobConservation(jobs: Job[]): boolean {
   //@ verify
+  //@ contract Establishes that countReady, countLeased, countDone, countDead, and countCancelled sum to jobs.length (the boolean return value itself is not constrained).
   //@ decreases jobs.length
   //@ ensures countReady(jobs) + countLeased(jobs) + countDone(jobs) + countDead(jobs) + countCancelled(jobs) === jobs.length
   if (jobs.length === 0) return true;
@@ -86,6 +92,7 @@ export function jobConservation(jobs: Job[]): boolean {
 
 export function isEligible(j: Job, now: number): boolean {
   //@ verify
+  //@ contract Returns true if and only if job j has status "ready" and visibleAt <= now.
   //@ ensures \result === (j.status === "ready" && j.visibleAt <= now)
   return j.status === "ready" && j.visibleAt <= now;
 }
@@ -94,6 +101,7 @@ export function isEligible(j: Job, now: number): boolean {
 // (higher priority wins; ties break by earlier queue index).
 export function outranksAt(a: Job, ai: number, b: Job, bi: number): boolean {
   //@ verify
+  //@ contract Returns true if and only if job a has higher priority than job b, or equal priority with a smaller index (ai < bi).
   //@ ensures \result === (a.priority > b.priority || (a.priority === b.priority && ai < bi))
   return a.priority > b.priority || (a.priority === b.priority && ai < bi);
 }
@@ -102,6 +110,7 @@ export function outranksAt(a: Job, ai: number, b: Job, bi: number): boolean {
 
 export function pickBestFrom(jobs: Job[], now: number, idx: number, best: number): number {
   //@ verify
+  //@ contract Given idx in [0, jobs.length] and best holding either -1 (if no job before idx is eligible) or the highest-ranked eligible index before idx, returns an eligible index in jobs that outranks all other eligible jobs, or -1 if no job in jobs is eligible.
   //@ requires 0 <= idx && idx <= jobs.length
   //@ requires best === -1 || (0 <= best && best < idx && isEligible(jobs[best], now))
   //@ requires best === -1 ==> forall(i, 0 <= i && i < idx ==> !isEligible(jobs[i], now))
@@ -122,6 +131,7 @@ export function pickBestFrom(jobs: Job[], now: number, idx: number, best: number
 
 export function pickNextReady(jobs: Job[], now: number): number {
   //@ verify
+  //@ contract Returns the index of an eligible job in jobs that outranks every other eligible job at time now, or -1 if no job is eligible.
   //@ ensures \result === -1 || (0 <= \result && \result < jobs.length)
   //@ ensures \result >= 0 ==> isEligible(jobs[\result], now)
   //@ ensures \result >= 0 ==> forall(i, 0 <= i && i < jobs.length && isEligible(jobs[i], now) ==> i === \result || outranksAt(jobs[\result], \result, jobs[i], i))
@@ -133,6 +143,7 @@ export function pickNextReady(jobs: Job[], now: number): number {
 
 export function findByKeyFrom(jobs: Job[], key: string, idx: number): number {
   //@ verify
+  //@ contract Starting at index idx (0 <= idx <= jobs.length), returns the smallest index at or after idx whose job has the given key, or -1 if no job from idx onward matches.
   //@ requires 0 <= idx && idx <= jobs.length
   //@ decreases jobs.length - idx
   //@ ensures \result === -1 || (idx <= \result && \result < jobs.length)
@@ -146,6 +157,7 @@ export function findByKeyFrom(jobs: Job[], key: string, idx: number): number {
 
 export function findByKey(jobs: Job[], key: string): number {
   //@ verify
+  //@ contract Returns the smallest index in jobs whose job has the given key, or -1 if no job has that key.
   //@ ensures \result === -1 || (0 <= \result && \result < jobs.length)
   //@ ensures \result >= 0 ==> jobs[\result].key === key
   //@ ensures \result >= 0 ==> forall(i, 0 <= i && i < \result ==> jobs[i].key !== key)
@@ -157,12 +169,14 @@ export function findByKey(jobs: Job[], key: string): number {
 
 export function canAcceptToken(j: Job, worker: string, token: number, now: number): boolean {
   //@ verify
+  //@ contract Returns true if and only if job j is "leased", owned by worker, matches token, and has now < j.leaseUntil.
   //@ ensures \result === (j.status === "leased" && j.worker === worker && j.token === token && now < j.leaseUntil)
   return j.status === "leased" && j.worker === worker && j.token === token && now < j.leaseUntil;
 }
 
 export function issueLease(j: Job, worker: string, nextToken: number, now: number, leaseTtl: number): Job {
   //@ verify
+  //@ contract Given an eligible job with attempts < maxAttempts, nextToken > j.token, and leaseTtl > 0, returns a copy of j with status "leased", worker set, leaseUntil = now + leaseTtl, token = nextToken, and attempts incremented by 1.
   //@ requires isEligible(j, now) && j.attempts < j.maxAttempts && nextToken > j.token && leaseTtl > 0
   //@ ensures \result === { ...j, status: "leased", worker, leaseUntil: now + leaseTtl, token: nextToken, attempts: j.attempts + 1 }
   return { ...j, status: "leased", worker, leaseUntil: now + leaseTtl, token: nextToken, attempts: j.attempts + 1 };
@@ -170,6 +184,7 @@ export function issueLease(j: Job, worker: string, nextToken: number, now: numbe
 
 export function renewLease(j: Job, worker: string, token: number, now: number, leaseTtl: number): Job {
   //@ verify
+  //@ contract Given a job accepting (worker, token) at time now and leaseTtl > 0, returns a copy of j with leaseUntil updated to now + leaseTtl and all other fields unchanged.
   //@ requires canAcceptToken(j, worker, token, now) && leaseTtl > 0
   //@ ensures \result === { ...j, leaseUntil: now + leaseTtl }
   return { ...j, leaseUntil: now + leaseTtl };
@@ -177,6 +192,7 @@ export function renewLease(j: Job, worker: string, token: number, now: number, l
 
 export function completeJob(j: Job, worker: string, token: number, now: number): Job {
   //@ verify
+  //@ contract Given a job accepting (worker, token) at time now, returns a copy of j with status "done", worker cleared to "", leaseUntil set to 0, and all other fields unchanged.
   //@ requires canAcceptToken(j, worker, token, now)
   //@ ensures \result === { ...j, status: "done", worker: "", leaseUntil: 0 }
   return { ...j, status: "done", worker: "", leaseUntil: 0 };
@@ -184,6 +200,7 @@ export function completeJob(j: Job, worker: string, token: number, now: number):
 
 export function expireOrFailJob(j: Job, now: number, backoff: number): Job {
   //@ verify
+  //@ contract Given a "leased" job and backoff >= 0, clears worker to "" and leaseUntil to 0, setting status to "dead" if attempts >= maxAttempts or to "ready" with visibleAt = now + backoff otherwise, leaving all other fields unchanged.
   //@ requires j.status === "leased" && backoff >= 0
   //@ ensures \result === (j.attempts >= j.maxAttempts ? { ...j, status: "dead", worker: "", leaseUntil: 0 } : { ...j, status: "ready", worker: "", leaseUntil: 0, visibleAt: now + backoff })
   if (j.attempts >= j.maxAttempts) {
@@ -194,6 +211,7 @@ export function expireOrFailJob(j: Job, now: number, backoff: number): Job {
 
 export function cancelJob(j: Job): Job {
   //@ verify
+  //@ contract Given a job with status "ready" or "leased", returns a copy of j with status "cancelled", worker cleared to "", leaseUntil set to 0, and all other fields unchanged.
   //@ requires j.status === "ready" || j.status === "leased"
   //@ ensures \result === { ...j, status: "cancelled", worker: "", leaseUntil: 0 }
   return { ...j, status: "cancelled", worker: "", leaseUntil: 0 };
@@ -203,6 +221,7 @@ export function cancelJob(j: Job): Job {
 
 export function reclaimExpired(jobs: Job[], now: number, backoff: number): Job[] {
   //@ verify
+  //@ contract Given backoff >= 0, returns a same-length job list replacing every "leased" job with now >= leaseUntil by expireOrFailJob(job, now, backoff) while leaving all other jobs unchanged, ensuring no remaining job in the result is "leased" with now >= leaseUntil.
   //@ requires backoff >= 0
   //@ decreases jobs.length
   //@ ensures \result.length === jobs.length

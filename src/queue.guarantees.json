@@ -1,0 +1,313 @@
+{
+  "file": "src/queue.ts",
+  "generated": "2026-12-18",
+  "assumesVerified": true,
+  "summary": {
+    "contracts": 19,
+    "confirmed": 19,
+    "disputed": 0,
+    "gaps": 0
+  },
+  "guarantees": [
+    {
+      "specId": "countReady",
+      "function": "countReady",
+      "requirement": "Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).",
+      "spec": {
+        "signature": "countReady(jobs: Job[]): number",
+        "requires": [],
+        "ensures": [
+          "0 <= \\result && \\result <= jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns a number between 0 and the length of the jobs array, inclusive."
+    },
+    {
+      "specId": "countLeased",
+      "function": "countLeased",
+      "requirement": "Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).",
+      "spec": {
+        "signature": "countLeased(jobs: Job[]): number",
+        "requires": [],
+        "ensures": [
+          "0 <= \\result && \\result <= jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns a number between 0 and the length of the jobs array, inclusive."
+    },
+    {
+      "specId": "countDone",
+      "function": "countDone",
+      "requirement": "Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).",
+      "spec": {
+        "signature": "countDone(jobs: Job[]): number",
+        "requires": [],
+        "ensures": [
+          "0 <= \\result && \\result <= jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns a number between 0 and the length of the jobs array, inclusive."
+    },
+    {
+      "specId": "countDead",
+      "function": "countDead",
+      "requirement": "Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).",
+      "spec": {
+        "signature": "countDead(jobs: Job[]): number",
+        "requires": [],
+        "ensures": [
+          "0 <= \\result && \\result <= jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns a number between 0 and the length of the jobs array, inclusive."
+    },
+    {
+      "specId": "countCancelled",
+      "function": "countCancelled",
+      "requirement": "Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).",
+      "spec": {
+        "signature": "countCancelled(jobs: Job[]): number",
+        "requires": [],
+        "ensures": [
+          "0 <= \\result && \\result <= jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns a number between 0 and the length of the jobs array, inclusive."
+    },
+    {
+      "specId": "jobConservation",
+      "function": "jobConservation",
+      "requirement": "Establishes that countReady, countLeased, countDone, countDead, and countCancelled sum to jobs.length (the boolean return value itself is not constrained).",
+      "spec": {
+        "signature": "jobConservation(jobs: Job[]): boolean",
+        "requires": [],
+        "ensures": [
+          "countReady(jobs) + countLeased(jobs) + countDone(jobs) + countDead(jobs) + countCancelled(jobs) === jobs.length"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This boolean-valued function is guaranteed to satisfy that the sum of countReady, countLeased, countDone, countDead, and countCancelled on the same jobs array is exactly jobs.length."
+    },
+    {
+      "specId": "isEligible",
+      "function": "isEligible",
+      "requirement": "Returns true if and only if job j has status \"ready\" and visibleAt <= now.",
+      "spec": {
+        "signature": "isEligible(j: Job, now: number): boolean",
+        "requires": [],
+        "ensures": [
+          "\\result === (j.status === \"ready\" && j.visibleAt <= now)"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns true exactly when the job's status is \"ready\" and its visibleAt field is at most now; otherwise it returns false."
+    },
+    {
+      "specId": "outranksAt",
+      "function": "outranksAt",
+      "requirement": "Returns true if and only if job a has higher priority than job b, or equal priority with a smaller index (ai < bi).",
+      "spec": {
+        "signature": "outranksAt(a: Job, ai: number, b: Job, bi: number): boolean",
+        "requires": [],
+        "ensures": [
+          "\\result === (a.priority > b.priority || (a.priority === b.priority && ai < bi))"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns true exactly when a has strictly higher priority than b, or they have equal priority and ai is smaller than bi."
+    },
+    {
+      "specId": "pickBestFrom",
+      "function": "pickBestFrom",
+      "requirement": "Given idx in [0, jobs.length] and best holding either -1 (if no job before idx is eligible) or the highest-ranked eligible index before idx, returns an eligible index in jobs that outranks all other eligible jobs, or -1 if no job in jobs is eligible.",
+      "spec": {
+        "signature": "pickBestFrom(jobs: Job[], now: number, idx: number, best: number): number",
+        "requires": [
+          "0 <= idx && idx <= jobs.length",
+          "best === -1 || (0 <= best && best < idx && isEligible(jobs[best], now))",
+          "best === -1 ==> forall(i, 0 <= i && i < idx ==> !isEligible(jobs[i], now))",
+          "best >= 0 ==> forall(i, 0 <= i && i < idx && isEligible(jobs[i], now) ==> i === best || outranksAt(jobs[best], best, jobs[i], i))"
+        ],
+        "ensures": [
+          "\\result === -1 || (0 <= \\result && \\result < jobs.length)",
+          "\\result >= 0 ==> isEligible(jobs[\\result], now)",
+          "\\result >= 0 ==> forall(i, 0 <= i && i < jobs.length && isEligible(jobs[i], now) ==> i === \\result || outranksAt(jobs[\\result], \\result, jobs[i], i))",
+          "\\result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> !isEligible(jobs[i], now))"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "Given a prefix of the array already summarized by idx and best, this function returns either -1 or an index of an eligible job in the whole array. If it returns an index, that job is eligible at time now and outranks every other eligible job in the whole array, except itself. If it returns -1, then there are no eligible jobs anywhere in the array."
+    },
+    {
+      "specId": "pickNextReady",
+      "function": "pickNextReady",
+      "requirement": "Returns the index of an eligible job in jobs that outranks every other eligible job at time now, or -1 if no job is eligible.",
+      "spec": {
+        "signature": "pickNextReady(jobs: Job[], now: number): number",
+        "requires": [],
+        "ensures": [
+          "\\result === -1 || (0 <= \\result && \\result < jobs.length)",
+          "\\result >= 0 ==> isEligible(jobs[\\result], now)",
+          "\\result >= 0 ==> forall(i, 0 <= i && i < jobs.length && isEligible(jobs[i], now) ==> i === \\result || outranksAt(jobs[\\result], \\result, jobs[i], i))",
+          "\\result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> !isEligible(jobs[i], now))"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns either -1 or an index of an eligible job in the array. If it returns an index, that job is eligible at time now and outranks every other eligible job in the array, except itself. If it returns -1, then there are no eligible jobs in the array."
+    },
+    {
+      "specId": "findByKeyFrom",
+      "function": "findByKeyFrom",
+      "requirement": "Starting at index idx (0 <= idx <= jobs.length), returns the smallest index at or after idx whose job has the given key, or -1 if no job from idx onward matches.",
+      "spec": {
+        "signature": "findByKeyFrom(jobs: Job[], key: string, idx: number): number",
+        "requires": [
+          "0 <= idx && idx <= jobs.length"
+        ],
+        "ensures": [
+          "\\result === -1 || (idx <= \\result && \\result < jobs.length)",
+          "\\result >= 0 ==> jobs[\\result].key === key",
+          "\\result >= 0 ==> forall(i, idx <= i && i < \\result ==> jobs[i].key !== key)",
+          "\\result === -1 ==> forall(i, idx <= i && i < jobs.length ==> jobs[i].key !== key)"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "Starting from index idx, this function returns either -1 or the first position at or after idx whose job key equals the given key."
+    },
+    {
+      "specId": "findByKey",
+      "function": "findByKey",
+      "requirement": "Returns the smallest index in jobs whose job has the given key, or -1 if no job has that key.",
+      "spec": {
+        "signature": "findByKey(jobs: Job[], key: string): number",
+        "requires": [],
+        "ensures": [
+          "\\result === -1 || (0 <= \\result && \\result < jobs.length)",
+          "\\result >= 0 ==> jobs[\\result].key === key",
+          "\\result >= 0 ==> forall(i, 0 <= i && i < \\result ==> jobs[i].key !== key)",
+          "\\result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> jobs[i].key !== key)"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns either -1 or the first position in the array whose job key equals the given key."
+    },
+    {
+      "specId": "canAcceptToken",
+      "function": "canAcceptToken",
+      "requirement": "Returns true if and only if job j is \"leased\", owned by worker, matches token, and has now < j.leaseUntil.",
+      "spec": {
+        "signature": "canAcceptToken(j: Job, worker: string, token: number, now: number): boolean",
+        "requires": [],
+        "ensures": [
+          "\\result === (j.status === \"leased\" && j.worker === worker && j.token === token && now < j.leaseUntil)"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "This function returns true exactly when the job is in status \"leased\", the worker matches, the token matches, and now is strictly less than leaseUntil."
+    },
+    {
+      "specId": "issueLease",
+      "function": "issueLease",
+      "requirement": "Given an eligible job with attempts < maxAttempts, nextToken > j.token, and leaseTtl > 0, returns a copy of j with status \"leased\", worker set, leaseUntil = now + leaseTtl, token = nextToken, and attempts incremented by 1.",
+      "spec": {
+        "signature": "issueLease(j: Job, worker: string, nextToken: number, now: number, leaseTtl: number): Job",
+        "requires": [
+          "isEligible(j, now) && j.attempts < j.maxAttempts && nextToken > j.token && leaseTtl > 0"
+        ],
+        "ensures": [
+          "\\result === { ...j, status: \"leased\", worker, leaseUntil: now + leaseTtl, token: nextToken, attempts: j.attempts + 1 }"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "If the input job is eligible at time now, has attempts strictly less than maxAttempts, the next token is strictly greater than the current token, and leaseTtl is positive, then this function returns exactly the record obtained from j by setting status to \"leased\", worker to the given worker, leaseUntil to now + leaseTtl, token to nextToken, and attempts to j.attempts + 1."
+    },
+    {
+      "specId": "renewLease",
+      "function": "renewLease",
+      "requirement": "Given a job accepting (worker, token) at time now and leaseTtl > 0, returns a copy of j with leaseUntil updated to now + leaseTtl and all other fields unchanged.",
+      "spec": {
+        "signature": "renewLease(j: Job, worker: string, token: number, now: number, leaseTtl: number): Job",
+        "requires": [
+          "canAcceptToken(j, worker, token, now) && leaseTtl > 0"
+        ],
+        "ensures": [
+          "\\result === { ...j, leaseUntil: now + leaseTtl }"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "If the job can accept the given worker/token at time now and leaseTtl is positive, then this function returns exactly the record obtained from j by changing only leaseUntil to now + leaseTtl."
+    },
+    {
+      "specId": "completeJob",
+      "function": "completeJob",
+      "requirement": "Given a job accepting (worker, token) at time now, returns a copy of j with status \"done\", worker cleared to \"\", leaseUntil set to 0, and all other fields unchanged.",
+      "spec": {
+        "signature": "completeJob(j: Job, worker: string, token: number, now: number): Job",
+        "requires": [
+          "canAcceptToken(j, worker, token, now)"
+        ],
+        "ensures": [
+          "\\result === { ...j, status: \"done\", worker: \"\", leaseUntil: 0 }"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "If the job can accept the given worker/token at time now, then this function returns exactly the record obtained from j by setting status to \"done\", worker to the empty string, and leaseUntil to 0."
+    },
+    {
+      "specId": "expireOrFailJob",
+      "function": "expireOrFailJob",
+      "requirement": "Given a \"leased\" job and backoff >= 0, clears worker to \"\" and leaseUntil to 0, setting status to \"dead\" if attempts >= maxAttempts or to \"ready\" with visibleAt = now + backoff otherwise, leaving all other fields unchanged.",
+      "spec": {
+        "signature": "expireOrFailJob(j: Job, now: number, backoff: number): Job",
+        "requires": [
+          "j.status === \"leased\" && backoff >= 0"
+        ],
+        "ensures": [
+          "\\result === (j.attempts >= j.maxAttempts ? { ...j, status: \"dead\", worker: \"\", leaseUntil: 0 } : { ...j, status: \"ready\", worker: \"\", leaseUntil: 0, visibleAt: now + backoff })"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "If the job is currently leased and backoff is nonnegative, then the result is exactly one of two records depending on whether attempts is at least maxAttempts: if so, the result is j with status set to \"dead\", worker set to the empty string, and leaseUntil set to 0; otherwise, the result is j with status set to \"ready\", worker set to the empty string, leaseUntil set to 0, and visibleAt set to now + backoff."
+    },
+    {
+      "specId": "cancelJob",
+      "function": "cancelJob",
+      "requirement": "Given a job with status \"ready\" or \"leased\", returns a copy of j with status \"cancelled\", worker cleared to \"\", leaseUntil set to 0, and all other fields unchanged.",
+      "spec": {
+        "signature": "cancelJob(j: Job): Job",
+        "requires": [
+          "j.status === \"ready\" || j.status === \"leased\""
+        ],
+        "ensures": [
+          "\\result === { ...j, status: \"cancelled\", worker: \"\", leaseUntil: 0 }"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "If the job status is either \"ready\" or \"leased\", then this function returns exactly the record obtained from j by setting status to \"cancelled\", worker to the empty string, and leaseUntil to 0."
+    },
+    {
+      "specId": "reclaimExpired",
+      "function": "reclaimExpired",
+      "requirement": "Given backoff >= 0, returns a same-length job list replacing every \"leased\" job with now >= leaseUntil by expireOrFailJob(job, now, backoff) while leaving all other jobs unchanged, ensuring no remaining job in the result is \"leased\" with now >= leaseUntil.",
+      "spec": {
+        "signature": "reclaimExpired(jobs: Job[], now: number, backoff: number): Job[]",
+        "requires": [
+          "backoff >= 0"
+        ],
+        "ensures": [
+          "\\result.length === jobs.length",
+          "forall(i, 0 <= i && i < jobs.length ==> (jobs[i].status === \"leased\" && now >= jobs[i].leaseUntil ? \\result[i] === expireOrFailJob(jobs[i], now, backoff) : \\result[i] === jobs[i]))",
+          "forall(i, 0 <= i && i < \\result.length ==> !(\\result[i].status === \"leased\" && now >= \\result[i].leaseUntil))"
+        ]
+      },
+      "status": "confirmed",
+      "backTranslation": "With nonnegative backoff, this function returns an array of the same length as jobs. At each index i, if jobs[i] is leased and now is at least its leaseUntil, then the result at i is exactly expireOrFailJob(jobs[i], now, backoff); otherwise the result at i is exactly the original jobs[i]. Also, in the result array there is no index whose job is still leased with an already expired lease."
+    }
+  ],
+  "gaps": []
+}
