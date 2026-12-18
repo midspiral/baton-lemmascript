@@ -13,85 +13,85 @@ Generated: 2026-12-18
 
 | Function | Contract | Status |
 |----------|----------|--------|
-| `countReady` | Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause). | ✅ confirmed |
-| `countLeased` | Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause). | ✅ confirmed |
-| `countDone` | Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause). | ✅ confirmed |
-| `countDead` | Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause). | ✅ confirmed |
-| `countCancelled` | Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause). | ✅ confirmed |
-| `jobConservation` | Establishes that countReady, countLeased, countDone, countDead, and countCancelled sum to jobs.length (the boolean return value itself is not constrained). | ✅ confirmed |
-| `isEligible` | Returns true if and only if job j has status "ready" and visibleAt <= now. | ✅ confirmed |
-| `outranksAt` | Returns true if and only if job a has higher priority than job b, or equal priority with a smaller index (ai < bi). | ✅ confirmed |
-| `pickBestFrom` | Given idx in [0, jobs.length] and best holding either -1 (if no job before idx is eligible) or the highest-ranked eligible index before idx, returns an eligible index in jobs that outranks all other eligible jobs, or -1 if no job in jobs is eligible. | ✅ confirmed |
-| `pickNextReady` | Returns the index of an eligible job in jobs that outranks every other eligible job at time now, or -1 if no job is eligible. | ✅ confirmed |
-| `findByKeyFrom` | Starting at index idx (0 <= idx <= jobs.length), returns the smallest index at or after idx whose job has the given key, or -1 if no job from idx onward matches. | ✅ confirmed |
-| `findByKey` | Returns the smallest index in jobs whose job has the given key, or -1 if no job has that key. | ✅ confirmed |
-| `canAcceptToken` | Returns true if and only if job j is "leased", owned by worker, matches token, and has now < j.leaseUntil. | ✅ confirmed |
-| `issueLease` | Given an eligible job with attempts < maxAttempts, nextToken > j.token, and leaseTtl > 0, returns a copy of j with status "leased", worker set, leaseUntil = now + leaseTtl, token = nextToken, and attempts incremented by 1. | ✅ confirmed |
-| `renewLease` | Given a job accepting (worker, token) at time now and leaseTtl > 0, returns a copy of j with leaseUntil updated to now + leaseTtl and all other fields unchanged. | ✅ confirmed |
-| `completeJob` | Given a job accepting (worker, token) at time now, returns a copy of j with status "done", worker cleared to "", leaseUntil set to 0, and all other fields unchanged. | ✅ confirmed |
-| `expireOrFailJob` | Given a "leased" job and backoff >= 0, clears worker to "" and leaseUntil to 0, setting status to "dead" if attempts >= maxAttempts or to "ready" with visibleAt = now + backoff otherwise, leaving all other fields unchanged. | ✅ confirmed |
-| `cancelJob` | Given a job with status "ready" or "leased", returns a copy of j with status "cancelled", worker cleared to "", leaseUntil set to 0, and all other fields unchanged. | ✅ confirmed |
-| `reclaimExpired` | Given backoff >= 0, returns a same-length job list replacing every "leased" job with now >= leaseUntil by expireOrFailJob(job, now, backoff) while leaving all other jobs unchanged, ensuring no remaining job in the result is "leased" with now >= leaseUntil. | ✅ confirmed |
+| `countReady` | Bounded between 0 and the queue size; that it counts ready jobs comes from the function body, not the proven contract. | ✅ confirmed |
+| `countLeased` | Bounded between 0 and the queue size; that it counts leased jobs comes from the function body, not the proven contract. | ✅ confirmed |
+| `countDone` | Bounded between 0 and the queue size; that it counts done jobs comes from the function body, not the proven contract. | ✅ confirmed |
+| `countDead` | Bounded between 0 and the queue size; that it counts dead jobs comes from the function body, not the proven contract. | ✅ confirmed |
+| `countCancelled` | Bounded between 0 and the queue size; that it counts cancelled jobs comes from the function body, not the proven contract. | ✅ confirmed |
+| `jobConservation` | Lifecycle conservation: ready, leased, done, dead, and cancelled counts always sum to the total queue size (the boolean return value itself is unconstrained). | ✅ confirmed |
+| `isEligible` | Job readiness: true exactly when the job is ready and its visibility time has arrived. | ✅ confirmed |
+| `outranksAt` | Priority-FIFO ordering: one job outranks another when it has higher priority, or equal priority at an earlier queue position. | ✅ confirmed |
+| `pickBestFrom` | Incremental queue scan: given the best eligible job seen before idx, returns the highest-ranked eligible job across the whole queue, or -1 if none is eligible. | ✅ confirmed |
+| `pickNextReady` | Priority-FIFO dispatch: selects the eligible job that outranks every other eligible job at time now, or -1 if no job is ready and visible. | ✅ confirmed |
+| `findByKeyFrom` | Leftmost idempotency-key search from a starting offset: returns the earliest job at or after idx with the given key, or -1 if none remains. | ✅ confirmed |
+| `findByKey` | Idempotency-key lookup: returns the earliest job matching the given key, or -1 if no job has that key. | ✅ confirmed |
+| `canAcceptToken` | Fencing-token admission: accepts a worker action only while the job is leased to that worker with the matching token and before its lease expires. | ✅ confirmed |
+| `issueLease` | Lease grant: transitions an eligible job (with attempts remaining, a strictly higher fencing token, and a positive TTL) to leased, assigns the worker and deadline, records the new token, and increments attempts. | ✅ confirmed |
+| `renewLease` | Lease heartbeat: extends a valid lease's deadline by a positive TTL without altering any other job field. | ✅ confirmed |
+| `completeJob` | Job completion: for a valid active lease, marks the job done and clears its worker and lease deadline while leaving other fields unchanged. | ✅ confirmed |
+| `expireOrFailJob` | Failure and retry policy: ends a leased job's lease (clearing worker and deadline), dead-lettering it once max attempts are reached or returning it to ready after the backoff delay. | ✅ confirmed |
+| `cancelJob` | Job cancellation: transitions a ready or leased job to cancelled and clears its worker and lease deadline while leaving other fields unchanged. | ✅ confirmed |
+| `reclaimExpired` | Expired-lease sweep: applies failure/retry to every leased job whose deadline has passed while leaving all other jobs untouched, leaving no expired leases behind. | ✅ confirmed |
 
 ## Confirmed Guarantees
 
-**Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).** — `countReady`
+**Bounded between 0 and the queue size; that it counts ready jobs comes from the function body, not the proven contract.** — `countReady`
 ```
 countReady(jobs: Job[]): number
   ensures 0 <= \result && \result <= jobs.length
 ```
-- Back-translation: This function returns a number between 0 and the length of the jobs array, inclusive.
+- Back-translation: This function returns a number for the given jobs array. The contract only guarantees that the returned number is between 0 and the length of the array, inclusive.
 
-**Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).** — `countLeased`
+**Bounded between 0 and the queue size; that it counts leased jobs comes from the function body, not the proven contract.** — `countLeased`
 ```
 countLeased(jobs: Job[]): number
   ensures 0 <= \result && \result <= jobs.length
 ```
-- Back-translation: This function returns a number between 0 and the length of the jobs array, inclusive.
+- Back-translation: This function returns a number for the given jobs array. The contract only guarantees that the returned number is between 0 and the length of the array, inclusive.
 
-**Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).** — `countDone`
+**Bounded between 0 and the queue size; that it counts done jobs comes from the function body, not the proven contract.** — `countDone`
 ```
 countDone(jobs: Job[]): number
   ensures 0 <= \result && \result <= jobs.length
 ```
-- Back-translation: This function returns a number between 0 and the length of the jobs array, inclusive.
+- Back-translation: This function returns a number for the given jobs array. The contract only guarantees that the returned number is between 0 and the length of the array, inclusive.
 
-**Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).** — `countDead`
+**Bounded between 0 and the queue size; that it counts dead jobs comes from the function body, not the proven contract.** — `countDead`
 ```
 countDead(jobs: Job[]): number
   ensures 0 <= \result && \result <= jobs.length
 ```
-- Back-translation: This function returns a number between 0 and the length of the jobs array, inclusive.
+- Back-translation: This function returns a number for the given jobs array. The contract only guarantees that the returned number is between 0 and the length of the array, inclusive.
 
-**Returns a number between 0 and jobs.length, inclusive (the counting semantics themselves come from the function body, not the ensures clause).** — `countCancelled`
+**Bounded between 0 and the queue size; that it counts cancelled jobs comes from the function body, not the proven contract.** — `countCancelled`
 ```
 countCancelled(jobs: Job[]): number
   ensures 0 <= \result && \result <= jobs.length
 ```
-- Back-translation: This function returns a number between 0 and the length of the jobs array, inclusive.
+- Back-translation: This function returns a number for the given jobs array. The contract only guarantees that the returned number is between 0 and the length of the array, inclusive.
 
-**Establishes that countReady, countLeased, countDone, countDead, and countCancelled sum to jobs.length (the boolean return value itself is not constrained).** — `jobConservation`
+**Lifecycle conservation: ready, leased, done, dead, and cancelled counts always sum to the total queue size (the boolean return value itself is unconstrained).** — `jobConservation`
 ```
 jobConservation(jobs: Job[]): boolean
   ensures countReady(jobs) + countLeased(jobs) + countDone(jobs) + countDead(jobs) + countCancelled(jobs) === jobs.length
 ```
-- Back-translation: This boolean-valued function is guaranteed to satisfy that the sum of countReady, countLeased, countDone, countDead, and countCancelled on the same jobs array is exactly jobs.length.
+- Back-translation: This function returns a boolean, and the contract guarantees that the total of countReady, countLeased, countDone, countDead, and countCancelled on the same jobs array equals jobs.length.
 
-**Returns true if and only if job j has status "ready" and visibleAt <= now.** — `isEligible`
+**Job readiness: true exactly when the job is ready and its visibility time has arrived.** — `isEligible`
 ```
 isEligible(j: Job, now: number): boolean
   ensures \result === (j.status === "ready" && j.visibleAt <= now)
 ```
-- Back-translation: This function returns true exactly when the job's status is "ready" and its visibleAt field is at most now; otherwise it returns false.
+- Back-translation: This function returns a boolean that is exactly true when the job's status is "ready" and its visibleAt field is less than or equal to now, and exactly false otherwise.
 
-**Returns true if and only if job a has higher priority than job b, or equal priority with a smaller index (ai < bi).** — `outranksAt`
+**Priority-FIFO ordering: one job outranks another when it has higher priority, or equal priority at an earlier queue position.** — `outranksAt`
 ```
 outranksAt(a: Job, ai: number, b: Job, bi: number): boolean
   ensures \result === (a.priority > b.priority || (a.priority === b.priority && ai < bi))
 ```
-- Back-translation: This function returns true exactly when a has strictly higher priority than b, or they have equal priority and ai is smaller than bi.
+- Back-translation: This function returns a boolean that is exactly true when either a.priority is greater than b.priority, or the priorities are equal and ai is less than bi; otherwise it is false.
 
-**Given idx in [0, jobs.length] and best holding either -1 (if no job before idx is eligible) or the highest-ranked eligible index before idx, returns an eligible index in jobs that outranks all other eligible jobs, or -1 if no job in jobs is eligible.** — `pickBestFrom`
+**Incremental queue scan: given the best eligible job seen before idx, returns the highest-ranked eligible job across the whole queue, or -1 if none is eligible.** — `pickBestFrom`
 ```
 pickBestFrom(jobs: Job[], now: number, idx: number, best: number): number
   requires 0 <= idx && idx <= jobs.length
@@ -103,9 +103,9 @@ pickBestFrom(jobs: Job[], now: number, idx: number, best: number): number
   ensures \result >= 0 ==> forall(i, 0 <= i && i < jobs.length && isEligible(jobs[i], now) ==> i === \result || outranksAt(jobs[\result], \result, jobs[i], i))
   ensures \result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> !isEligible(jobs[i], now))
 ```
-- Back-translation: Given a prefix of the array already summarized by idx and best, this function returns either -1 or an index of an eligible job in the whole array. If it returns an index, that job is eligible at time now and outranks every other eligible job in the whole array, except itself. If it returns -1, then there are no eligible jobs anywhere in the array.
+- Back-translation: This function returns an index into jobs, or -1. The preconditions say idx is between 0 and jobs.length inclusive. They also say that best is either -1, or else it is an index before idx whose job is eligible at time now. If best is -1, then no eligible job exists among indices before idx. If best is nonnegative, then among all eligible jobs before idx, best is the unique chosen one in the sense that every other eligible earlier index is either equal to best or is outranked by jobs[best] at index best. The postconditions say the result is either -1 or a valid index into the whole jobs array. If the result is nonnegative, then jobs[result] is eligible at now. If the result is nonnegative, then every eligible job anywhere in the array is either exactly at result or is outranked by jobs[result] at result. If the result is -1, then there are no eligible jobs anywhere in the array.
 
-**Returns the index of an eligible job in jobs that outranks every other eligible job at time now, or -1 if no job is eligible.** — `pickNextReady`
+**Priority-FIFO dispatch: selects the eligible job that outranks every other eligible job at time now, or -1 if no job is ready and visible.** — `pickNextReady`
 ```
 pickNextReady(jobs: Job[], now: number): number
   ensures \result === -1 || (0 <= \result && \result < jobs.length)
@@ -113,9 +113,9 @@ pickNextReady(jobs: Job[], now: number): number
   ensures \result >= 0 ==> forall(i, 0 <= i && i < jobs.length && isEligible(jobs[i], now) ==> i === \result || outranksAt(jobs[\result], \result, jobs[i], i))
   ensures \result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> !isEligible(jobs[i], now))
 ```
-- Back-translation: This function returns either -1 or an index of an eligible job in the array. If it returns an index, that job is eligible at time now and outranks every other eligible job in the array, except itself. If it returns -1, then there are no eligible jobs in the array.
+- Back-translation: This function returns an index into jobs, or -1. The contract says the result is either -1 or a valid index. If it is a valid index, that job is eligible at time now. Also, if it is a valid index, then every eligible job in the array is either at that same index or is outranked by the chosen job at that index. If the result is -1, then there are no eligible jobs in the array.
 
-**Starting at index idx (0 <= idx <= jobs.length), returns the smallest index at or after idx whose job has the given key, or -1 if no job from idx onward matches.** — `findByKeyFrom`
+**Leftmost idempotency-key search from a starting offset: returns the earliest job at or after idx with the given key, or -1 if none remains.** — `findByKeyFrom`
 ```
 findByKeyFrom(jobs: Job[], key: string, idx: number): number
   requires 0 <= idx && idx <= jobs.length
@@ -124,9 +124,9 @@ findByKeyFrom(jobs: Job[], key: string, idx: number): number
   ensures \result >= 0 ==> forall(i, idx <= i && i < \result ==> jobs[i].key !== key)
   ensures \result === -1 ==> forall(i, idx <= i && i < jobs.length ==> jobs[i].key !== key)
 ```
-- Back-translation: Starting from index idx, this function returns either -1 or the first position at or after idx whose job key equals the given key.
+- Back-translation: This function searches from index idx onward and returns either -1 or an index. The contract says idx must be between 0 and jobs.length inclusive. If the result is nonnegative, it lies between idx and jobs.length - 1, jobs[result].key equals the requested key, and no earlier position from idx up to result - 1 has that key. If the result is -1, then no position from idx to the end has that key.
 
-**Returns the smallest index in jobs whose job has the given key, or -1 if no job has that key.** — `findByKey`
+**Idempotency-key lookup: returns the earliest job matching the given key, or -1 if no job has that key.** — `findByKey`
 ```
 findByKey(jobs: Job[], key: string): number
   ensures \result === -1 || (0 <= \result && \result < jobs.length)
@@ -134,56 +134,56 @@ findByKey(jobs: Job[], key: string): number
   ensures \result >= 0 ==> forall(i, 0 <= i && i < \result ==> jobs[i].key !== key)
   ensures \result === -1 ==> forall(i, 0 <= i && i < jobs.length ==> jobs[i].key !== key)
 ```
-- Back-translation: This function returns either -1 or the first position in the array whose job key equals the given key.
+- Back-translation: This function returns either -1 or an index. If the result is nonnegative, it is a valid index, jobs[result].key equals the requested key, and no earlier index has that key. If the result is -1, then no index in the array has that key.
 
-**Returns true if and only if job j is "leased", owned by worker, matches token, and has now < j.leaseUntil.** — `canAcceptToken`
+**Fencing-token admission: accepts a worker action only while the job is leased to that worker with the matching token and before its lease expires.** — `canAcceptToken`
 ```
 canAcceptToken(j: Job, worker: string, token: number, now: number): boolean
   ensures \result === (j.status === "leased" && j.worker === worker && j.token === token && now < j.leaseUntil)
 ```
-- Back-translation: This function returns true exactly when the job is in status "leased", the worker matches, the token matches, and now is strictly less than leaseUntil.
+- Back-translation: This function returns a boolean that is exactly true when the job is currently in status "leased", the stored worker equals the given worker, the stored token equals the given token, and now is strictly less than leaseUntil; otherwise it is false.
 
-**Given an eligible job with attempts < maxAttempts, nextToken > j.token, and leaseTtl > 0, returns a copy of j with status "leased", worker set, leaseUntil = now + leaseTtl, token = nextToken, and attempts incremented by 1.** — `issueLease`
+**Lease grant: transitions an eligible job (with attempts remaining, a strictly higher fencing token, and a positive TTL) to leased, assigns the worker and deadline, records the new token, and increments attempts.** — `issueLease`
 ```
 issueLease(j: Job, worker: string, nextToken: number, now: number, leaseTtl: number): Job
   requires isEligible(j, now) && j.attempts < j.maxAttempts && nextToken > j.token && leaseTtl > 0
   ensures \result === { ...j, status: "leased", worker, leaseUntil: now + leaseTtl, token: nextToken, attempts: j.attempts + 1 }
 ```
-- Back-translation: If the input job is eligible at time now, has attempts strictly less than maxAttempts, the next token is strictly greater than the current token, and leaseTtl is positive, then this function returns exactly the record obtained from j by setting status to "leased", worker to the given worker, leaseUntil to now + leaseTtl, token to nextToken, and attempts to j.attempts + 1.
+- Back-translation: This function returns a new Job value. The preconditions require that the input job is eligible at time now, that its attempts count is less than maxAttempts, that nextToken is greater than the current token, and that leaseTtl is positive. The postcondition says the result is exactly j with status changed to "leased", worker set to the given worker, leaseUntil set to now + leaseTtl, token set to nextToken, and attempts incremented by 1.
 
-**Given a job accepting (worker, token) at time now and leaseTtl > 0, returns a copy of j with leaseUntil updated to now + leaseTtl and all other fields unchanged.** — `renewLease`
+**Lease heartbeat: extends a valid lease's deadline by a positive TTL without altering any other job field.** — `renewLease`
 ```
 renewLease(j: Job, worker: string, token: number, now: number, leaseTtl: number): Job
   requires canAcceptToken(j, worker, token, now) && leaseTtl > 0
   ensures \result === { ...j, leaseUntil: now + leaseTtl }
 ```
-- Back-translation: If the job can accept the given worker/token at time now and leaseTtl is positive, then this function returns exactly the record obtained from j by changing only leaseUntil to now + leaseTtl.
+- Back-translation: This function returns a new Job value. The preconditions require that the given worker and token are acceptable for j at time now, and that leaseTtl is positive. The postcondition says the result is exactly j with only leaseUntil changed to now + leaseTtl.
 
-**Given a job accepting (worker, token) at time now, returns a copy of j with status "done", worker cleared to "", leaseUntil set to 0, and all other fields unchanged.** — `completeJob`
+**Job completion: for a valid active lease, marks the job done and clears its worker and lease deadline while leaving other fields unchanged.** — `completeJob`
 ```
 completeJob(j: Job, worker: string, token: number, now: number): Job
   requires canAcceptToken(j, worker, token, now)
   ensures \result === { ...j, status: "done", worker: "", leaseUntil: 0 }
 ```
-- Back-translation: If the job can accept the given worker/token at time now, then this function returns exactly the record obtained from j by setting status to "done", worker to the empty string, and leaseUntil to 0.
+- Back-translation: This function returns a new Job value. The precondition requires that the given worker and token are acceptable for j at time now. The postcondition says the result is exactly j with status set to "done", worker reset to the empty string, and leaseUntil reset to 0.
 
-**Given a "leased" job and backoff >= 0, clears worker to "" and leaseUntil to 0, setting status to "dead" if attempts >= maxAttempts or to "ready" with visibleAt = now + backoff otherwise, leaving all other fields unchanged.** — `expireOrFailJob`
+**Failure and retry policy: ends a leased job's lease (clearing worker and deadline), dead-lettering it once max attempts are reached or returning it to ready after the backoff delay.** — `expireOrFailJob`
 ```
 expireOrFailJob(j: Job, now: number, backoff: number): Job
   requires j.status === "leased" && backoff >= 0
   ensures \result === (j.attempts >= j.maxAttempts ? { ...j, status: "dead", worker: "", leaseUntil: 0 } : { ...j, status: "ready", worker: "", leaseUntil: 0, visibleAt: now + backoff })
 ```
-- Back-translation: If the job is currently leased and backoff is nonnegative, then the result is exactly one of two records depending on whether attempts is at least maxAttempts: if so, the result is j with status set to "dead", worker set to the empty string, and leaseUntil set to 0; otherwise, the result is j with status set to "ready", worker set to the empty string, leaseUntil set to 0, and visibleAt set to now + backoff.
+- Back-translation: This function returns a new Job value. The preconditions require that j.status is "leased" and backoff is nonnegative. The postcondition says the result is exactly one of two values depending on j.attempts >= j.maxAttempts. If that condition holds, the result is j with status set to "dead", worker reset to the empty string, and leaseUntil reset to 0. Otherwise, the result is j with status set to "ready", worker reset to the empty string, leaseUntil reset to 0, and visibleAt set to now + backoff.
 
-**Given a job with status "ready" or "leased", returns a copy of j with status "cancelled", worker cleared to "", leaseUntil set to 0, and all other fields unchanged.** — `cancelJob`
+**Job cancellation: transitions a ready or leased job to cancelled and clears its worker and lease deadline while leaving other fields unchanged.** — `cancelJob`
 ```
 cancelJob(j: Job): Job
   requires j.status === "ready" || j.status === "leased"
   ensures \result === { ...j, status: "cancelled", worker: "", leaseUntil: 0 }
 ```
-- Back-translation: If the job status is either "ready" or "leased", then this function returns exactly the record obtained from j by setting status to "cancelled", worker to the empty string, and leaseUntil to 0.
+- Back-translation: This function returns a new Job value. The precondition requires that the job status is either "ready" or "leased". The postcondition says the result is exactly j with status set to "cancelled", worker reset to the empty string, and leaseUntil reset to 0.
 
-**Given backoff >= 0, returns a same-length job list replacing every "leased" job with now >= leaseUntil by expireOrFailJob(job, now, backoff) while leaving all other jobs unchanged, ensuring no remaining job in the result is "leased" with now >= leaseUntil.** — `reclaimExpired`
+**Expired-lease sweep: applies failure/retry to every leased job whose deadline has passed while leaving all other jobs untouched, leaving no expired leases behind.** — `reclaimExpired`
 ```
 reclaimExpired(jobs: Job[], now: number, backoff: number): Job[]
   requires backoff >= 0
@@ -191,5 +191,5 @@ reclaimExpired(jobs: Job[], now: number, backoff: number): Job[]
   ensures forall(i, 0 <= i && i < jobs.length ==> (jobs[i].status === "leased" && now >= jobs[i].leaseUntil ? \result[i] === expireOrFailJob(jobs[i], now, backoff) : \result[i] === jobs[i]))
   ensures forall(i, 0 <= i && i < \result.length ==> !(\result[i].status === "leased" && now >= \result[i].leaseUntil))
 ```
-- Back-translation: With nonnegative backoff, this function returns an array of the same length as jobs. At each index i, if jobs[i] is leased and now is at least its leaseUntil, then the result at i is exactly expireOrFailJob(jobs[i], now, backoff); otherwise the result at i is exactly the original jobs[i]. Also, in the result array there is no index whose job is still leased with an already expired lease.
+- Back-translation: This function returns a jobs array. The precondition requires backoff to be nonnegative. The postconditions say the result has the same length as the input array. For each index i in the original array, if jobs[i] has status "leased" and now is at least jobs[i].leaseUntil, then result[i] is exactly expireOrFailJob(jobs[i], now, backoff); otherwise result[i] is exactly jobs[i]. The contract also says that in the result array, there is no index whose job is still "leased" with now at least its leaseUntil.
 
